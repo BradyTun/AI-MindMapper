@@ -4,6 +4,23 @@ A minimal mind-mapping workspace with a high-contrast dark indigo theme, colorfu
 
 Live app: [brady-maps.vercel.app](https://brady-maps.vercel.app).
 
+## Architecture
+
+```mermaid
+flowchart LR
+  U[User browser] -->|HTTPS| V[Vercel / Next.js app]
+  V --> UI[Landing + Auth + Workspace + Editor]
+  V --> API[Route Handlers /api/*]
+  API --> DB[(Neon PostgreSQL)]
+  API --> OR[OpenRouter]
+  UI -->|autosave / CRUD| API
+  UI -->|AI prompt or edit prompt| API
+  OR -->|mindmap JSON outline| API
+  API -->|normalized MapDocument| UI
+```
+
+See [`docs/architecture.md`](docs/architecture.md) for the comprehensive diagrams (auth/data model, API map, AI generation sequence, editor/autosave flow, deployment).
+
 ## Run locally
 
 Use Node.js 22 LTS or newer and a PostgreSQL database. Neon works with its standard PostgreSQL connection string.
