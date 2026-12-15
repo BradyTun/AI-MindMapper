@@ -46,8 +46,8 @@ export async function POST(request: Request) {
             headers: {
               'Authorization': `Bearer ${key}`,
               'Content-Type': 'application/json',
-              'HTTP-Referer': 'https://kyawko-maps.vercel.app',
-              'X-Title': 'Kyawko Maps',
+              'HTTP-Referer': 'https://brady-maps.vercel.app',
+              'X-Title': 'Brady Maps',
             },
             body: JSON.stringify(payload),
             signal: AbortSignal.timeout(45000),

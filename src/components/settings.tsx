@@ -43,7 +43,7 @@ export function SettingsView({ user }: { user: User }) {
   return <main className="settings-page">
     <div className="settings-shell">
       <header className="settings-header">
-        <div><Link href="/app" className="auth-brand">Kyawko Maps</Link><h1>Settings</h1><p>Manage your account and workspace.</p></div>
+        <div><Link href="/app" className="auth-brand">Brady Maps</Link><h1>Settings</h1><p>Manage your account and workspace.</p></div>
         <div className="settings-header-actions"><Link className="secondary-button" href="/app">Back to workspace</Link><button className="secondary-button" onClick={logout}>Sign out</button></div>
       </header>
       {msg && <p className="settings-msg" role="status">{msg}</p>}

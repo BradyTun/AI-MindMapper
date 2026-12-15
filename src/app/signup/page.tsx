@@ -19,7 +19,7 @@ export default function SignupPage() {
       router.push('/app'); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not create account.'); } finally { setBusy(false); }
   };
-  return <main className="auth-page"><div className="auth-card"><Link href="/" className="auth-brand">Kyawko Maps</Link><h1>Create your account</h1><p>Start mapping ideas for free.</p>
+  return <main className="auth-page"><div className="auth-card"><Link href="/" className="auth-brand">Brady Maps</Link><h1>Create your account</h1><p>Start mapping ideas for free.</p>
     <form onSubmit={submit} className="auth-form">
       <label>Name<input required value={name} onChange={e=>setName(e.target.value)} maxLength={80} autoComplete="name" /></label>
       <label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" /></label>

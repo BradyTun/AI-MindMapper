@@ -197,7 +197,7 @@ function EditorCanvas({ demo, saving }: { demo: boolean; saving: ReturnType<type
   };
   const exportJson = () => {
     exportMenu.current?.removeAttribute('open');
-    const blob = new Blob([JSON.stringify({ format: 'kyawko-maps', version: 1, title: snapshot.title, document: snapshot.document }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ format: 'brady-maps', version: 1, title: snapshot.title, document: snapshot.document }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob); download(url, `${safeFilename(snapshot.title)}.json`); setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const exportPng = async () => {

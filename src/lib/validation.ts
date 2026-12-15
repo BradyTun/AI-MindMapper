@@ -36,4 +36,4 @@ export const documentSchema = z.object({
 });
 export const createMapSchema = z.object({ title: titleSchema, folderId: z.uuid().nullable().default(null), document: documentSchema });
 export const updateMapSchema = createMapSchema.extend({ revision: z.number().int().positive() });
-export const exportSchema = z.object({ format: z.literal('kyawko-maps'), version: z.literal(1), title: titleSchema, document: documentSchema });
+export const exportSchema = z.object({ format: z.enum(['brady-maps','kyawko-maps']), version: z.literal(1), title: titleSchema, document: documentSchema });

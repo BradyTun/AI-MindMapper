@@ -12,7 +12,7 @@ export function useAutosave(store: EditorStore, map: MindMap, demo: boolean) {
   const router = useRouter();
   const [status, setStatus] = useState<SaveStatus>(demo ? 'demo' : 'saved');
   const [error, setError] = useState('');
-  const key = `kyawko-recovery:${map.id}`;
+  const key = `brady-recovery:${map.id}`;
   const [owner] = useState(() => crypto.randomUUID());
   const [recovery, setRecovery] = useState<Recovery | null>(() => {
     if (demo || typeof window === 'undefined') return null;

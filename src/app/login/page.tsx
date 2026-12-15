@@ -18,7 +18,7 @@ export default function LoginPage() {
       router.push('/app'); router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not sign in.'); } finally { setBusy(false); }
   };
-  return <main className="auth-page"><div className="auth-card"><Link href="/" className="auth-brand">Kyawko Maps</Link><h1>Welcome back</h1><p>Sign in to your workspace.</p>
+  return <main className="auth-page"><div className="auth-card"><Link href="/" className="auth-brand">Brady Maps</Link><h1>Welcome back</h1><p>Sign in to your workspace.</p>
     <form onSubmit={submit} className="auth-form">
       <label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" /></label>
       <label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" /></label>
