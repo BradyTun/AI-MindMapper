@@ -7,16 +7,15 @@ Live app: [brady-maps.vercel.app](https://brady-maps.vercel.app).
 ## Architecture
 
 ```mermaid
-flowchart LR
-  U[User browser] -->|HTTPS| V[Vercel / Next.js app]
-  V --> UI[Landing + Auth + Workspace + Editor]
-  V --> API[Route Handlers /api/*]
-  API --> DB[(Neon PostgreSQL)]
-  API --> OR[OpenRouter]
-  UI -->|autosave / CRUD| API
-  UI -->|AI prompt or edit prompt| API
-  OR -->|mindmap JSON outline| API
-  API -->|normalized MapDocument| UI
+flowchart TB
+  U["Browser<br/>React 19 + Zustand + React Flow"] -->|"HTTPS (443)"| V["Vercel (Next.js App Router)"]
+  V --> UI["RSC pages + client islands<br/>landing / auth / workspace / editor"]
+  V --> API["Route Handlers /api/*<br/>Node runtime, same-origin checks"]
+  API -->|"pg Pool + TLS<br/>parameterized SQL"| DB[("Neon PostgreSQL<br/>users / sessions / folders / maps(JSONB)")]
+  API -->|"POST /v1/chat/completions<br/>Bearer key, JSON schema mode"| OR["OpenRouter<br/>free-model fallback chain"]
+  UI -->|"fetch() + HttpOnly session cookie"| API
+  OR -->|"outline JSON"| API
+  API -->|"normalized MapDocument + revision"| UI
 ```
 
 See [`docs/architecture.md`](docs/architecture.md) for the comprehensive diagrams (auth/data model, API map, AI generation sequence, editor/autosave flow, deployment).

@@ -5,20 +5,20 @@ This document describes the current implementation (Next.js app + Postgres + Ope
 ## System overview
 
 ```mermaid
-flowchart LR
-  U["User browser"] -->|"HTTPS"| NX["Next.js app on Vercel"]
-  NX -->|"Server Components / SSR"| LP["Landing / Login / Signup / App / Settings"]
-  NX -->|"Route Handlers /api/*"| API["API layer"]
-  API -->|"SQL via pg pool"| DB[("PostgreSQL / Neon")]
-  API -->|"POST chat completions"| OR["OpenRouter API"]
-  OR -->|"JSON mindmap outline"| API
+flowchart TB
+  U["User Agent<br/>React 19 SPA islands + RSC hydration"] -->|"HTTPS/TLS 1.3"| NX["Vercel Edge/Node Runtime<br/>Next.js 16 App Router"]
+  NX -->|"RSC payload / HTML stream"| LP["Public + Auth-gated Routes<br/>/  /login  /signup  /app  /settings"]
+  NX -->|"Route Handlers (Node)<br/>same-origin + session guard"| API["API Control Plane<br/>CRUD + auth + AI orchestration"]
+  API -->|"pg Pool (max conns) + parameterized SQL"| DB[("Neon Postgres<br/>JSONB document store + revision counter")]
+  API -->|"POST /api/v1/chat/completions<br/>Bearer OPENROUTER_API_KEY"| OR["OpenRouter Inference Gateway<br/>model=gemma-4-31b-it:free | fallback=openrouter/free"]
+  OR -->|"structured outline JSON"| API
 
-  subgraph Client["Browser (React)"]
-    LP --> LV["LibraryView"]
-    LP --> EV["EditorView"]
-    EV --> RF["React Flow canvas"]
-    EV --> ZS["Zustand editor store"]
-    EV --> AS["Autosave hook"]
+  subgraph Client["Browser Runtime"]
+    LP --> LV["LibraryView<br/>folder/map CRUD"]
+    LP --> EV["EditorView<br/>AI modal + export/import"]
+    EV --> RF["React Flow graph engine"]
+    EV --> ZS["Zustand store<br/>undo/redo + selection state"]
+    EV --> AS["Autosave hook<br/>debounced PATCH + revision check"]
   end
 ```
 
@@ -36,39 +36,39 @@ flowchart LR
 
 ```mermaid
 erDiagram
-  users ||--o{ sessions : has
-  users ||--o{ folders : owns
-  users ||--o{ maps : owns
-  folders ||--o{ maps : contains
+  users ||--o{ sessions : "1:N session tokens"
+  users ||--o{ folders : "1:N owner scope"
+  users ||--o{ maps : "1:N owner scope"
+  folders ||--o{ maps : "0..1:N optional container"
 
   users {
-    uuid id PK
-    text email UK
+    uuid id PK "gen_random_uuid()"
+    text email UK "lowercased"
     text name
-    text password_hash
+    text password_hash "scrypt"
     timestamptz created_at
     timestamptz updated_at
   }
   sessions {
     uuid id PK
-    uuid user_id FK
-    text token_hash UK
-    timestamptz expires_at
+    uuid user_id FK "ON DELETE CASCADE"
+    text token_hash UK "sha256(cookie)"
+    timestamptz expires_at "TTL"
     timestamptz created_at
   }
   folders {
     uuid id PK
-    uuid user_id FK
+    uuid user_id FK "indexed owner"
     text name
     timestamptz created_at
   }
   maps {
     uuid id PK
-    uuid user_id FK
-    uuid folder_id FK "nullable"
+    uuid user_id FK "indexed owner"
+    uuid folder_id FK "nullable, ON DELETE SET NULL"
     text title
-    jsonb document
-    integer revision
+    jsonb document "nodes/edges/viewport/orientation"
+    integer revision "optimistic concurrency"
     timestamptz created_at
     timestamptz updated_at
   }
@@ -83,25 +83,25 @@ Notes:
 
 ```mermaid
 flowchart TB
-  subgraph Auth
-    A1["POST /api/auth/register"]
-    A2["POST /api/auth/login"]
-    A3["POST /api/auth/logout"]
-    A4["GET /api/auth/me"]
-    A5["PATCH/DELETE /api/auth/account"]
+  subgraph Auth["Auth plane"]
+    A1["POST /api/auth/register<br/>create user + hash pw"]
+    A2["POST /api/auth/login<br/>verify + issue session"]
+    A3["POST /api/auth/logout<br/>invalidate token hash"]
+    A4["GET /api/auth/me<br/>resolve cookie -> user"]
+    A5["PATCH/DELETE /api/auth/account<br/>profile/password/delete"]
   end
-  subgraph Data["User-scoped data (session required)"]
-    L["GET /api/library"]
+  subgraph Data["Data plane (authz=user_id scope)"]
+    L["GET /api/library<br/>folders + maps snapshot"]
     F["GET/POST /api/folders"]
     F1["PATCH/DELETE /api/folders/:id"]
     M["GET/POST /api/maps"]
-    M1["GET/PATCH/DELETE /api/maps/:id"]
-    G["POST /api/generate-map"]
+    M1["GET/PATCH/DELETE /api/maps/:id<br/>revision-checked writes"]
+    G["POST /api/generate-map<br/>prompt -> outline -> layout"]
   end
-  Auth --> S[("sessions cookie km_session")]
+  Auth --> S[("HttpOnly km_session<br/>DB-backed token hash")]
   Data --> S
-  Data --> DB[("PostgreSQL")]
-  G --> OR["OpenRouter"]
+  Data --> DB[("PostgreSQL / Neon")]
+  G --> OR["OpenRouter inference"]
 ```
 
 Key behaviors:
@@ -119,40 +119,42 @@ sequenceDiagram
   participant E as Editor AI modal
   participant API as POST /api/generate-map
   participant O as OpenRouter
-  participant S as Editor store
+  participant S as Zustand store
 
-  U->>E: Enter prompt + mode (new/edit)
+  U->>E: prompt + mode=new|edit
   E->>API: JSON { prompt, mode, currentMap? }
-  API->>API: auth + origin + rate limit + validate
-  API->>O: chat/completions (JSON schema response_format)
-  alt model/format issue
-    API->>O: retry without response_format / fallback model
+  API->>API: requireUser() + same-origin + rate-limit + zod validate
+  API->>O: chat/completions (model, JSON schema response_format)
+  alt provider/model rejects schema
+    API->>O: retry without response_format
+  else primary model fails
+    API->>O: fallback model chain (openrouter/free)
   end
-  O-->>API: outline JSON (title, root, children)
-  API->>API: parse + normalize -> MapDocument
-  API-->>E: { title, document }
-  E->>S: restore(document, title)
-  E->>U: Canvas updated
+  O-->>API: outline JSON (title/root/children)
+  API->>API: sanitize + build graph + layoutMindMap()
+  API-->>E: 200 { title, document }
+  E->>S: restore(document,title) -> history checkpoint
+  E->>U: React Flow re-render + autosave eligible
 ```
 
 ## Editor/client architecture
 
 ```mermaid
-flowchart LR
-  subgraph EditorView["EditorView"]
-    TB["Top bar: title/save/export/AI"]
-    SB["Side toolbar: tools/zoom"]
-    CV["React Flow canvas"]
-    SP["Structure/selection panel"]
+flowchart TB
+  subgraph EditorView["EditorView (client island)"]
+    TB["Top bar<br/>title / save state / export / AI trigger"]
+    SB["Side toolbar<br/>pointer/hand/zoom/fit"]
+    CV["React Flow canvas<br/>node drag + connect + viewport"]
+    SP["Structure panel<br/>layout mode / selection props"]
   end
-  TB --> AI["AI modal"]
-  AI -->|"/api/generate-map"| API["API"]
-  CV <--> ST["Zustand store"]
+  TB --> AI["AI modal<br/>mode=new|edit + prompt"]
+  AI -->|"/api/generate-map"| API["API routes"]
+  CV <--> ST["Zustand store<br/>single source of truth + undo/redo"]
   SP <--> ST
   TB <--> ST
-  ST --> AS["useAutosave -> PATCH /api/maps/:id"]
-  AS -->|"conflict"| CR["Conflict banner: reload / save copy"]
-  ST --> EX["Export JSON/PNG / Import JSON"]
+  ST --> AS["useAutosave<br/>debounce + PATCH /api/maps/:id + baseRevision"]
+  AS -->|"409 revision conflict"| CR["Conflict UX<br/>reload remote / fork local copy"]
+  ST --> EX["I/O<br/>JSON import/export + PNG render"]
 ```
 
 ## Deployment
