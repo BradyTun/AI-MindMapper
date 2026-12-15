@@ -21,3 +21,4 @@ export type MapDocument = { version: 1; layout?: MapLayout; nodes: MindNode[]; v
 export type MindMap = { id: string; title: string; folderId: string | null; document: MapDocument; revision: number; createdAt: string; updatedAt: string };
 export type Folder = { id: string; name: string; createdAt: string };
 export type Library = { maps: MindMap[]; folders: Folder[] };
+export type User = { id: string; email: string; name: string; createdAt: string };

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDownWideNarrow, ArrowRight, ArrowUpRight, Check, Copy, FileUp, Folder, FolderOpen, LayoutGrid, Menu, MoreHorizontal, Network, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { Library, MindMap } from '@/lib/types';
+import { Library, MindMap, User } from '@/lib/types';
 import { freshDocument, remapDocument, welcomeDocument } from '@/lib/tree';
 import { exportSchema } from '@/lib/validation';
 import { MapPreview } from './map-preview';
@@ -27,7 +27,7 @@ function updatedLabel(value: string) {
   return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export function LibraryView() {
+export function LibraryView({ user }: { user: User }) {
   const router = useRouter();
   const [library, setLibrary] = useState<Library | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,18 +53,18 @@ export function LibraryView() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try { setLibrary(await request<Library>('/api/library')); }
-    catch { setError('Check your connection and try again.'); }
+    catch (e) { const msg = e instanceof Error ? e.message : ''; if (msg.includes('sign in')) { router.push('/login'); return; } setError('Check your connection and try again.'); }
     finally { setLoading(false); }
-  }, []);
+  }, [router]);
   useEffect(() => {
     let active = true;
     const initial = new URLSearchParams(window.location.search).get('folder');
     request<Library>('/api/library').then(data => {
       if (!active) return;
       setLibrary(data); if (initial) setFolder(initial);
-    }).catch(() => { if (active) setError('Check your connection and try again.'); }).finally(() => { if (active) setLoading(false); });
+    }).catch((e) => { if (!active) return; if (e instanceof Error && e.message.includes('sign in')) { router.push('/login'); return; } setError('Check your connection and try again.'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [router]);
   useEffect(() => { if (dialog) dialogRef.current?.showModal(); else dialogRef.current?.close(); }, [dialog]);
   useEffect(() => {
     if (!sidebar) return;
@@ -84,7 +84,7 @@ export function LibraryView() {
     return () => { window.removeEventListener('click', close); window.removeEventListener('keydown', escape); };
   }, [menu]);
 
-  const selectFolder = (id: string) => { setFolder(id); if (sidebar) closeSidebar(); setQuery(''); window.history.replaceState(null, '', id === 'all' ? '/' : `/?folder=${encodeURIComponent(id)}`); };
+  const selectFolder = (id: string) => { setFolder(id); if (sidebar) closeSidebar(); setQuery(''); window.history.replaceState(null, '', id === 'all' ? '/app' : `/app?folder=${encodeURIComponent(id)}`); };
   const openDialog = (next: Dialog) => { setMenu(null); setDialogError(''); setValue('map' in next ? next.kind === 'move-map' ? next.map.folderId ?? '' : next.map.title : 'name' in next ? next.name : ''); setDialog(next); };
   const activeFolder = library?.folders.find(f => f.id === folder);
   const currentFolderId = folder === 'all' || folder === 'unfiled' ? null : folder;
@@ -111,14 +111,15 @@ export function LibraryView() {
   return <div className="library-app">
     {sidebar && <button className="library-sidebar-scrim" aria-label="Close navigation" onClick={closeSidebar} />}
     <aside id="library-navigation" ref={navigationPanel} className={`library-sidebar ${sidebar ? 'is-open' : ''}`}>
-      <Link href="/" className="library-brand" aria-label="Kyawko Maps home"><span className="library-brand-mark"><Network size={23} strokeWidth={1.6}/></span><span>kyawko<span className="library-brand-slash"> / </span><span className="library-brand-light">maps</span></span></Link>
-      <div className="library-workspace"><div className="library-avatar">K</div><div><strong>Workspace</strong><span>Personal</span></div></div>
+      <Link href="/app" className="library-brand" aria-label="Kyawko Maps home"><span className="library-brand-mark"><Network size={23} strokeWidth={1.6}/></span><span>kyawko<span className="library-brand-slash"> / </span><span className="library-brand-light">maps</span></span></Link>
+      <div className="library-workspace"><div className="library-avatar">{user.name.slice(0,1).toUpperCase()}</div><div><strong>{user.name}</strong><span>{user.email}</span></div></div>
+      <div className="library-user-actions"><Link className="library-nav-item" href="/settings"><Pencil size={15}/><span>Settings</span></Link><button className="library-nav-item" onClick={async()=>{ await fetch('/api/auth/logout',{method:'POST'}); router.push('/'); router.refresh(); }}><ArrowRight size={15}/><span>Sign out</span></button></div>
       <p className="library-nav-label">LIBRARY</p>
       <nav aria-label="Map library"><button className={`library-nav-item ${folder==='all'?'active':''}`} onClick={() => selectFolder('all')}><LayoutGrid size={17}/><span>All maps</span><span className="library-count">{library?.maps.length ?? '—'}</span></button><button className={`library-nav-item ${folder==='unfiled'?'active':''}`} onClick={() => selectFolder('unfiled')}><FolderOpen size={18}/><span>Unfiled</span><span className="library-count">{library?.maps.filter(m=>!m.folderId).length ?? '—'}</span></button></nav>
       <div className="library-folder-heading"><p className="library-nav-label">FOLDERS</p><button className="library-icon-button" title="Create folder" aria-label="Create folder" disabled={!library} onClick={() => openDialog({kind:'new-folder'})}><Plus size={17}/></button></div>
       <nav className="library-folders" aria-label="Folders">{library?.folders.map(f => <div className="library-folder-row" key={f.id}><button className={`library-nav-item ${folder===f.id?'active':''}`} onClick={() => selectFolder(f.id)}><Folder size={17}/><span>{f.name}</span></button><button className="library-folder-action library-icon-button" title={`Rename ${f.name}`} aria-label={`Rename ${f.name}`} onClick={() => openDialog({kind:'rename-folder',id:f.id,name:f.name})}><Pencil size={13}/></button><button className="library-folder-action library-icon-button" title={`Delete ${f.name}`} aria-label={`Delete ${f.name}`} onClick={() => openDialog({kind:'delete-folder',id:f.id,name:f.name})}><Trash2 size={13}/></button></div>)}{library && !library.folders.length && <button className="library-add-folder" onClick={() => openDialog({kind:'new-folder'})}><Plus size={15}/> New folder</button>}</nav>
     </aside>
-    <div className="library-main"><header className="library-topbar"><div><button ref={navigationButton} className="library-mobile-menu library-icon-button" aria-label="Open navigation" aria-controls="library-navigation" aria-expanded={sidebar} onClick={() => setSidebar(true)}><Menu size={20}/></button><span>Workspace</span><span className="library-breadcrumb-slash">/</span><strong>{title}</strong></div></header>
+    <div className="library-main"><header className="library-topbar"><div><button ref={navigationButton} className="library-mobile-menu library-icon-button" aria-label="Open navigation" aria-controls="library-navigation" aria-expanded={sidebar} onClick={() => setSidebar(true)}><Menu size={20}/></button><span>Workspace</span><span className="library-breadcrumb-slash">/</span><strong>{title}</strong></div><div className="library-topbar-right"><Link className="library-button secondary" href="/settings">Settings</Link></div></header>
       <main className="library-content">
       <section className="library-maps" aria-label="Your mind maps"><div className="library-section-heading"><div><h1>{title}</h1><span>{loading?'Loading maps…':`${maps.length} ${maps.length===1?'map':'maps'}`}</span></div><div className="library-heading-actions"><button className="library-button secondary" disabled={!library || busy} onClick={() => importInput.current?.click()}><FileUp size={16}/><span>Import</span></button><button className="library-button primary" disabled={!library || busy} onClick={() => openDialog({kind:'new-map'})}><Plus size={17}/> New map</button><input ref={importInput} hidden type="file" accept=".json,application/json" onChange={e => void importFile(e.target.files?.[0])}/></div></div>
       <div className="library-filter-row"><label className="library-search"><Search size={17}/><input type="search" aria-label="Search maps" placeholder="Search maps" value={query} onChange={e=>setQuery(e.target.value)}/><span>Search</span></label><label className="library-sort"><ArrowDownWideNarrow size={16}/><select aria-label="Sort maps" value={sort} onChange={e=>setSort(e.target.value)}><option value="recent">Last edited</option><option value="name">Name A–Z</option></select></label></div>

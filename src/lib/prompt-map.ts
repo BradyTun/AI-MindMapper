@@ -1,4 +1,4 @@
-﻿import { alignTree, freshDocument } from './tree';
+import { alignTree, freshDocument } from './tree';
 import type { MapDocument, MindNode, Color } from './types';
 
 type OutlineNode = { text?: unknown; children?: unknown };

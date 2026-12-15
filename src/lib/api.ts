@@ -8,6 +8,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   const response = await fetch(path, { method, cache: 'no-store', headers: body === undefined ? undefined : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!response.ok) {
     const problem = await response.json().catch(() => ({ error: 'The request failed. Please try again.' }));
+    if (response.status === 401 && typeof window !== 'undefined') window.location.href = '/login';
     throw new ApiError(problem.error ?? 'The request failed.', response.status, problem.code);
   }
   if (response.status === 204) return undefined as T;

@@ -178,16 +178,18 @@ function EditorCanvas({ demo, saving }: { demo: boolean; saving: ReturnType<type
     window.addEventListener('keydown', keyboard); return () => window.removeEventListener('keydown', keyboard);
   }, [add, edit, fit, redo, remove, saving, select, selectedId, undo]);
 
-  const generateFromPrompt = async () => {
+  const generateFromPrompt = async (mode: 'new' | 'edit') => {
     const prompt = aiPrompt.trim();
     if (!prompt || aiBusy) return;
     setAiBusy(true); setAiError('');
     try {
-      const res = await fetch('/api/generate-map', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, title: snapshot.title }) });
+      const payload: Record<string, unknown> = { prompt, title: snapshot.title, mode };
+      if (mode === 'edit') payload.current = { title: snapshot.title, document: snapshot.document };
+      const res = await fetch('/api/generate-map', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json() as { title?: string; document?: unknown; error?: string };
       if (!res.ok || !data.document) throw new Error(typeof data.error === 'string' ? data.error : 'Could not generate map.');
       restore({ title: (data.title || snapshot.title).slice(0, 160), folderId: snapshot.folderId, document: data.document as typeof snapshot.document });
-      setAiOpen(false); setAiPrompt(''); setNotice('Mind map generated. Review and edit as needed.');
+      setAiOpen(false); setAiPrompt(''); setNotice(mode === 'edit' ? 'Mind map updated. Review and edit as needed.' : 'Mind map generated. Review and edit as needed.');
       requestAnimationFrame(() => requestAnimationFrame(() => { void flow.fitView({ padding: 0.22, duration: 350, maxZoom: 1.1 }); }));
     } catch (e) {
       setAiError(e instanceof Error ? e.message : 'Could not generate map.');
@@ -217,7 +219,7 @@ function EditorCanvas({ demo, saving }: { demo: boolean; saving: ReturnType<type
     finally { canvas.current?.classList.remove('is-exporting'); setExporting(false); }
   };
   const goBack = async () => {
-    if (demo || await saving.ensureSaved()) router.push('/');
+    if (demo || await saving.ensureSaved()) router.push('/app');
   };
   const titleDone = () => { rename(titleDraft); setRenaming(false); };
   const onMove = (_: unknown, viewport: Viewport) => setZoom(viewport.zoom);
@@ -227,7 +229,7 @@ function EditorCanvas({ demo, saving }: { demo: boolean; saving: ReturnType<type
       <button className="editor-home" onClick={goBack} aria-label="Back to my maps"><Logo /></button>
       <span className="header-divider" />
       <div className="editor-title-group">
-        <button className="editor-breadcrumb" onClick={goBack}><ArrowLeft size={11} /> My maps</button>
+        <button className="editor-breadcrumb" onClick={goBack}><ArrowLeft size={11} /> Workspace</button>
         {renaming ? <input ref={renameInput} className="map-title-input" aria-label="Map title" maxLength={160} value={titleDraft} onChange={e => setTitleDraft(e.target.value)} onBlur={titleDone} onKeyDown={e => { if (e.key === 'Enter') titleDone(); if (e.key === 'Escape') setRenaming(false); }} /> : <button className="map-title" title="Rename map" onClick={() => { setTitleDraft(snapshot.title); setRenaming(true); }}>{snapshot.title}<ChevronDown size={13} /></button>}
       </div>
       <div className={`save-state save-${saving.status}`} role="status">{saving.status === 'saving' ? <LoaderCircle className="spin" size={13} /> : saving.status === 'saved' ? <Cloud size={14} /> : saving.status === 'error' || saving.status === 'conflict' ? <CircleAlert size={14} /> : <span className="status-dot" />}<span>{statuses[saving.status]}</span></div>
@@ -287,8 +289,8 @@ function EditorCanvas({ demo, saving }: { demo: boolean; saving: ReturnType<type
       <p>Describe a topic, plan, or problem. AI will generate a structured mind map you can edit.</p>
       <label className="ai-prompt-label">Your prompt<textarea className="ai-prompt-input" rows={6} maxLength={6000} value={aiPrompt} onChange={e => setAiPrompt(e.target.value)} placeholder="e.g. A launch plan for a mobile coffee cart business, including product, marketing, operations, and finances" /></label>
       {aiError && <p className="ai-prompt-error" role="alert">{aiError}</p>}
-      <div className="ai-prompt-actions"><button className="secondary-button" disabled={aiBusy} onClick={() => setAiOpen(false)}>Cancel</button><button className="primary-button" disabled={aiBusy || aiPrompt.trim().length < 4} onClick={() => void generateFromPrompt()}>{aiBusy ? <><LoaderCircle className="spin" size={14} /> Generating...</> : <><Sparkles size={14} /> Generate map</>}</button></div>
-      <p className="ai-prompt-note">Uses OpenRouter. Generated content replaces the current map content (you can undo).</p>
+      <div className="ai-prompt-actions"><button className="secondary-button" disabled={aiBusy} onClick={() => setAiOpen(false)}>Cancel</button><button className="secondary-button" disabled={aiBusy || aiPrompt.trim().length < 4} onClick={() => void generateFromPrompt('edit')}>{aiBusy ? <LoaderCircle className="spin" size={14} /> : <Pencil size={14} />} Edit current map</button><button className="primary-button" disabled={aiBusy || aiPrompt.trim().length < 4} onClick={() => void generateFromPrompt('new')}>{aiBusy ? <><LoaderCircle className="spin" size={14} /> Generating...</> : <><Sparkles size={14} /> Generate new</>}</button></div>
+      <p className="ai-prompt-note">&quot;Edit current map&quot; sends your current map as context. &quot;Generate new&quot; uses only your prompt. You can undo.</p>
     </dialog>
 <dialog className="guide-dialog" aria-labelledby="guide-title" ref={helpDialog} onClick={e => { if (e.target === e.currentTarget) helpDialog.current?.close(); }}><button className="icon-button guide-close" aria-label="Close quick guide" onClick={() => helpDialog.current?.close()}><X size={18} /></button><h2 id="guide-title">Keyboard & editing</h2><p>Select a node to add a child or sibling. Double-click its text to edit.</p><div className="guide-grid"><div><MousePointer2 /><h3>Move a branch</h3><p>Drag a node to move its descendants. Drop it on another node to change its parent.</p></div><div><Sparkles /><h3>Auto-align</h3><p>Arrange visible branches automatically. Undo restores your previous positions.</p></div><div><Link2 /><h3>Add links</h3><p>Paste a web address into a node to create a clickable link.</p></div></div><dl className="shortcut-list">{[['Add child', 'Tab'], ['Add sibling (child at root)', 'Enter'], ['Edit selected node', 'F2 / double-click'], ['New line while editing', 'Shift + Enter'], ['Delete branch', 'Delete'], ['Undo / redo', 'Ctrl/⌘ + Z / Shift + Z'], ['Fit map to view', '0'], ['Pan / select', 'H / V']].map(([label, key]) => <div key={label}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl><button className="primary-button" onClick={() => helpDialog.current?.close()}>Done</button></dialog>
   </main>;

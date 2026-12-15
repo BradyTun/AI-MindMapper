@@ -1,5 +1,6 @@
 ﻿import { NextResponse } from 'next/server';
 import { HttpError, assertMutationOrigin, readJson, route } from '@/lib/db';
+import { requireUser } from '@/lib/session';
 import { titleSchema } from '@/lib/validation';
 import { extractJsonObject, outlineToDocument } from '@/lib/prompt-map';
 import { z } from 'zod';
@@ -9,10 +10,13 @@ export const runtime = 'nodejs';
 const schema = z.object({
   prompt: z.string().trim().min(4).max(6000),
   title: titleSchema.optional(),
+  mode: z.enum(['new', 'edit']).default('new'),
+  current: z.object({ title: z.string().max(160).optional(), document: z.unknown() }).optional(),
 });
 
 export async function POST(request: Request) {
   return route(async () => {
+    await requireUser();
     assertMutationOrigin(request);
     const body = schema.parse(await readJson(request));
     const key = process.env.OPENROUTER_API_KEY;
@@ -20,9 +24,14 @@ export async function POST(request: Request) {
     const configured = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it:free';
     const models = [configured, 'openrouter/free'].filter((m, i, a) => a.indexOf(m) === i);
 
+    const baseSystem = 'You turn a user prompt into a mind map outline. Return ONLY valid JSON with this shape: {"title":"short title","nodes":[{"text":"topic","children":[{"text":"subtopic","children":[]}]}]}. Keep it concise, practical, and well-structured. 4-8 top-level nodes, 2-5 children each when useful. No markdown, no explanation.';
+    const editSystem = 'You edit an existing mind map based on the user request. Return ONLY valid JSON with this shape: {"title":"short title","nodes":[{"text":"topic","children":[{"text":"subtopic","children":[]}]}]}. Preserve relevant existing content, reorganize/improve as requested, and keep it practical. 4-8 top-level nodes, 2-5 children each when useful. No markdown, no explanation.';
+    const userContent = body.mode === 'edit' && body.current
+      ? `Current map JSON:\n${JSON.stringify(body.current).slice(0, 12000)}\n\nUser request:\n${body.prompt}`
+      : body.prompt;
     const messages = [
-      { role: 'system', content: 'You turn a user prompt into a mind map outline. Return ONLY valid JSON with this shape: {"title":"short title","nodes":[{"text":"topic","children":[{"text":"subtopic","children":[]}]}]}. Keep it concise, practical, and well-structured. 4-8 top-level nodes, 2-5 children each when useful. No markdown, no explanation.' },
-      { role: 'user', content: body.prompt },
+      { role: 'system', content: body.mode === 'edit' ? editSystem : baseSystem },
+      { role: 'user', content: userContent },
     ];
 
     let lastError = 'OpenRouter request failed.';
