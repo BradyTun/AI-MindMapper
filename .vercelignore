@@ -1,0 +1,24 @@
+# Local credentials, dependencies, and generated files never belong in uploads.
+.env*
+.vercel/
+.agents/
+.claude/
+.next/
+node_modules/
+out/
+*.tsbuildinfo
+coverage/
+artifacts/
+test-results/
+playwright-report/
+
+# Local validation and agent documentation are not application source.
+e2e/
+tests/
+**/*.test.ts
+**/*.test.tsx
+playwright.config.ts
+vitest.config.ts
+AGENTS.md
+CLAUDE.md
+README.md

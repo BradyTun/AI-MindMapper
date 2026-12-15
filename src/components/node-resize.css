@@ -1,0 +1,63 @@
+.canvas-area .mind-node {
+  height:auto;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+
+/* A saved height is a minimum: wrapping and editing must never clip node text. */
+.canvas-area .mind-node .node-label,
+.canvas-area .mind-node .node-input {
+  flex-shrink:0;
+  min-width:0;
+}
+
+.canvas-area .mind-node.root-node {
+  background:var(--branch-fill);
+  border-color:var(--branch-stroke);
+  color:var(--branch-text);
+}
+
+.canvas-area .mind-node.root-node.is-selected {
+  outline-color:var(--branch-stroke);
+}
+
+.canvas-area .node-resize-line {
+  display:none;
+}
+
+.canvas-area .react-flow__resize-control.node-resize-handle {
+  width:14px;
+  height:14px;
+  border:2px solid var(--branch-stroke);
+  border-radius:4px;
+  background:var(--surface);
+  box-shadow:0 0 0 1px var(--surface);
+  z-index:5;
+}
+
+.canvas-area .node-resize-handle::before {
+  content:'';
+  position:absolute;
+  inset:-5px;
+}
+
+.canvas-area .node-resize-handle:hover {
+  background:var(--branch-stroke);
+}
+
+.canvas-area .mind-node .fold-bottom {
+  top:auto;
+  bottom:-13px;
+  left:calc(50% - 12px);
+  right:auto;
+}
+
+.canvas-area .mind-node .fold-bottom:not(.folded) svg {
+  transform:rotate(90deg);
+}
+
+.canvas-area.is-exporting .node-resize-handle,
+.canvas-area.is-exporting .node-resize-line {
+  display:none;
+}
