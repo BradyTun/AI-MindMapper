@@ -23,15 +23,38 @@ export default function Landing() {
       </div>
       <div className="landing-preview">
         <div className="landing-preview-card">
-          <div className="landing-preview-top"><span /><span /><span /></div>
+          <div className="landing-preview-top"><span /><span /><span /><span className="demo-pill"><Wand2 size={12} /> AI generating...</span></div>
           <div className="landing-preview-body">
-            <div className="preview-node root">Your idea</div>
-            <div className="preview-cols">
-              <div className="preview-node">Plan</div>
-              <div className="preview-node">Research</div>
-              <div className="preview-node">Execute</div>
-            </div>
-            <p className="landing-preview-note"><Wand2 size={14} /> Prompt: &quot;Create a launch plan for a coffee cart&quot;</p>
+            <svg className="demo-map" viewBox="0 0 860 340" role="img" aria-label="Animated mind map demo">
+              <defs>
+                <filter id="glow"><feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#000" floodOpacity=".35"/></filter>
+              </defs>
+              <path className="demo-line l1" d="M350 170 C300 170 250 95 210 95" />
+              <path className="demo-line l2" d="M510 170 C560 170 610 95 650 95" />
+              <path className="demo-line l3" d="M350 170 C300 170 250 255 210 255" />
+              <path className="demo-line l4" d="M510 170 C560 170 610 255 650 255" />
+              <g className="demo-node n0">
+                <rect x="330" y="136" rx="12" ry="12" width="200" height="68" fill="#25245b" stroke="#818cf8" />
+                <text x="430" y="176" textAnchor="middle" fill="#f4f5ff" fontSize="22" fontFamily="Georgia,serif">Coffee cart launch</text>
+              </g>
+              <g className="demo-node n1">
+                <rect x="70" y="68" rx="10" ry="10" width="140" height="54" fill="#28234a" stroke="#a5b4fc" />
+                <text x="140" y="101" textAnchor="middle" fill="#ede9fe" fontSize="16" fontFamily="Arial,sans-serif">Product</text>
+              </g>
+              <g className="demo-node n2">
+                <rect x="650" y="68" rx="10" ry="10" width="150" height="54" fill="#162e29" stroke="#6ee7b7" />
+                <text x="725" y="101" textAnchor="middle" fill="#d1fae5" fontSize="16" fontFamily="Arial,sans-serif">Marketing</text>
+              </g>
+              <g className="demo-node n3">
+                <rect x="60" y="228" rx="10" ry="10" width="150" height="54" fill="#342116" stroke="#fdba74" />
+                <text x="135" y="261" textAnchor="middle" fill="#ffedd5" fontSize="16" fontFamily="Arial,sans-serif">Operations</text>
+              </g>
+              <g className="demo-node n4">
+                <rect x="650" y="228" rx="10" ry="10" width="140" height="54" fill="#172c44" stroke="#7dd3fc" />
+                <text x="720" y="261" textAnchor="middle" fill="#e0f2fe" fontSize="16" fontFamily="Arial,sans-serif">Finances</text>
+              </g>
+            </svg>
+            <p className="landing-preview-note"><Wand2 size={14} /> <span className="demo-typed">Prompt: &quot;Create a launch plan for a mobile coffee cart&quot;<span className="demo-cursor">|</span></span></p>
           </div>
         </div>
       </div>

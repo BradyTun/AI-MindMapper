@@ -108,3 +108,19 @@ input::placeholder,textarea::placeholder { color:var(--subtle); opacity:1; }
 .library-topbar-right{display:flex;gap:10px;}
 @media(max-width:900px){.landing-grid{grid-template-columns:1fr;}.pricing-card{grid-template-columns:1fr;}.landing-nav a:not(.primary-button):not(.secondary-button){display:none;}}
 @media(max-width:700px){.landing-header,.landing-hero,.landing-section{padding-left:20px;padding-right:20px;}.settings-page{padding:20px;}}
+
+/* Landing demo animation */
+.demo-pill{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--accent-text);background:#25254f;border:1px solid #4338ca55;padding:4px 10px;border-radius:999px;}
+.demo-map{width:100%;height:auto;display:block;max-width:860px;margin:0 auto;}
+.demo-line{fill:none;stroke:#69728f;stroke-width:2;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:drawLine .8s ease forwards;}
+.demo-line.l1{animation-delay:1.1s}.demo-line.l2{animation-delay:1.35s}.demo-line.l3{animation-delay:1.6s}.demo-line.l4{animation-delay:1.85s}
+.demo-node{opacity:0;transform-box:fill-box;transform-origin:center;animation:popNode .55s cubic-bezier(.2,.8,.2,1) forwards;filter:url(#glow);}
+.demo-node.n0{animation-delay:.2s}.demo-node.n1{animation-delay:1.1s}.demo-node.n2{animation-delay:1.35s}.demo-node.n3{animation-delay:1.6s}.demo-node.n4{animation-delay:1.85s}
+.demo-typed{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;vertical-align:bottom;animation:typeDemo 2.2s steps(52,end) .2s forwards;}
+.demo-cursor{display:inline-block;margin-left:2px;color:var(--accent-text);animation:blink 1s step-end infinite;}
+.landing-preview-note{min-height:20px;}
+@keyframes drawLine{to{stroke-dashoffset:0}}
+@keyframes popNode{0%{opacity:0;transform:scale(.7) translateY(8px)}70%{opacity:1;transform:scale(1.03) translateY(0)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes typeDemo{to{max-width:52ch}}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:700px){.demo-typed{white-space:normal;max-width:none;animation:none}.demo-cursor{display:none}}
