@@ -6,19 +6,19 @@ This document describes the current implementation (Next.js app + Postgres + Ope
 
 ```mermaid
 flowchart LR
-  U[User browser] -->|HTTPS| NX[Next.js app (Vercel)]
-  NX -->|Server Components / SSR| LP[Landing / Login / Signup / App / Settings]
-  NX -->|Route Handlers /api/*| API[API layer]
-  API -->|SQL (pg pool)| DB[(PostgreSQL / Neon)]
-  API -->|POST chat completions| OR[OpenRouter API]
-  OR -->|JSON mindmap outline| API
+  U["User browser"] -->|"HTTPS"| NX["Next.js app on Vercel"]
+  NX -->|"Server Components / SSR"| LP["Landing / Login / Signup / App / Settings"]
+  NX -->|"Route Handlers /api/*"| API["API layer"]
+  API -->|"SQL via pg pool"| DB[("PostgreSQL / Neon")]
+  API -->|"POST chat completions"| OR["OpenRouter API"]
+  OR -->|"JSON mindmap outline"| API
 
   subgraph Client["Browser (React)"]
-    LP --> LV[LibraryView]
-    LP --> EV[EditorView]
-    EV --> RF[React Flow canvas]
-    EV --> ZS[Zustand editor store]
-    EV --> AS[Autosave hook]
+    LP --> LV["LibraryView"]
+    LP --> EV["EditorView"]
+    EV --> RF["React Flow canvas"]
+    EV --> ZS["Zustand editor store"]
+    EV --> AS["Autosave hook"]
   end
 ```
 
@@ -84,24 +84,24 @@ Notes:
 ```mermaid
 flowchart TB
   subgraph Auth
-    A1[POST /api/auth/register]
-    A2[POST /api/auth/login]
-    A3[POST /api/auth/logout]
-    A4[GET /api/auth/me]
-    A5[PATCH/DELETE /api/auth/account]
+    A1["POST /api/auth/register"]
+    A2["POST /api/auth/login"]
+    A3["POST /api/auth/logout"]
+    A4["GET /api/auth/me"]
+    A5["PATCH/DELETE /api/auth/account"]
   end
   subgraph Data["User-scoped data (session required)"]
-    L[GET /api/library]
-    F[GET/POST /api/folders]
-    F1[PATCH/DELETE /api/folders/:id]
-    M[GET/POST /api/maps]
-    M1[GET/PATCH/DELETE /api/maps/:id]
-    G[POST /api/generate-map]
+    L["GET /api/library"]
+    F["GET/POST /api/folders"]
+    F1["PATCH/DELETE /api/folders/:id"]
+    M["GET/POST /api/maps"]
+    M1["GET/PATCH/DELETE /api/maps/:id"]
+    G["POST /api/generate-map"]
   end
-  Auth --> S[(sessions cookie km_session)]
+  Auth --> S[("sessions cookie km_session")]
   Data --> S
-  Data --> DB[(PostgreSQL)]
-  G --> OR[OpenRouter]
+  Data --> DB[("PostgreSQL")]
+  G --> OR["OpenRouter"]
 ```
 
 Key behaviors:
@@ -116,22 +116,22 @@ Key behaviors:
 sequenceDiagram
   autonumber
   participant U as User
-  participant E as Editor (AI modal)
+  participant E as Editor AI modal
   participant API as POST /api/generate-map
   participant O as OpenRouter
   participant S as Editor store
 
   U->>E: Enter prompt + mode (new/edit)
-  E->>API: { prompt, mode, currentMap? }
+  E->>API: JSON { prompt, mode, currentMap? }
   API->>API: auth + origin + rate limit + validate
   API->>O: chat/completions (JSON schema response_format)
   alt model/format issue
     API->>O: retry without response_format / fallback model
   end
   O-->>API: outline JSON (title, root, children)
-  API->>API: parse + normalize -> MapDocument (layoutMindMap)
+  API->>API: parse + normalize -> MapDocument
   API-->>E: { title, document }
-  E->>S: restore(document, title) (undoable)
+  E->>S: restore(document, title)
   E->>U: Canvas updated
 ```
 
@@ -139,20 +139,20 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  subgraph EditorView["EditorView (src/components/editor.tsx)"]
-    TB[Top bar: title/save/export/AI]
-    SB[Side toolbar: tools/zoom]
-    CV[React Flow canvas]
-    SP[Structure/selection panel]
+  subgraph EditorView["EditorView"]
+    TB["Top bar: title/save/export/AI"]
+    SB["Side toolbar: tools/zoom"]
+    CV["React Flow canvas"]
+    SP["Structure/selection panel"]
   end
-  TB --> AI[AI modal]
-  AI -->|/api/generate-map| API
-  CV <--> ST[Zustand store (src/lib/store.ts)]
+  TB --> AI["AI modal"]
+  AI -->|"/api/generate-map"| API["API"]
+  CV <--> ST["Zustand store"]
   SP <--> ST
   TB <--> ST
-  ST --> AS[useAutosave -> PATCH /api/maps/:id]
-  AS -->|conflict| CR[Conflict banner: reload / save copy]
-  ST --> EX[Export JSON/PNG / Import JSON]
+  ST --> AS["useAutosave -> PATCH /api/maps/:id"]
+  AS -->|"conflict"| CR["Conflict banner: reload / save copy"]
+  ST --> EX["Export JSON/PNG / Import JSON"]
 ```
 
 ## Deployment
