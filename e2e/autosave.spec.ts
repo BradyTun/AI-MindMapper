@@ -142,13 +142,13 @@ test('reload preserves the dirty draft, and pending recovery cannot be overwritt
   await page.reload();
   await expect(page.getByRole('button', { name: 'Restore draft', exact: true })).toBeVisible();
   await editRoot(page, 'Interim edits must not replace the waiting draft');
-  const drafts = await page.evaluate(id => Object.keys(localStorage).filter(key => key.startsWith(`kyawko-recovery:${id}`)).map(key => JSON.parse(localStorage.getItem(key)!)), map.id);
+  const drafts = await page.evaluate(id => Object.keys(localStorage).filter(key => key.startsWith(`brady-recovery:${id}`)).map(key => JSON.parse(localStorage.getItem(key)!)), map.id);
   expect(drafts.some(draft => draft.snapshot.document.nodes[0].text === 'Recover this precious thought')).toBeTruthy();
   await page.unroute(`**/api/maps/${map.id}`);
   await page.getByRole('button', { name: 'Restore draft', exact: true }).click();
   await expect(page.locator('.save-state')).toHaveText('All changes saved');
   expect(await rootText(request, map.id)).toBe('Recover this precious thought');
-  await expect.poll(() => page.evaluate(id => Object.keys(localStorage).filter(key => key.startsWith(`kyawko-recovery:${id}`)).length, map.id)).toBe(0);
+  await expect.poll(() => page.evaluate(id => Object.keys(localStorage).filter(key => key.startsWith(`brady-recovery:${id}`)).length, map.id)).toBe(0);
 });
 
 test('saving a copy waits for an active resize and includes its final dimensions', async ({ page, request }, testInfo) => {

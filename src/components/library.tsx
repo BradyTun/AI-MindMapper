@@ -111,7 +111,7 @@ export function LibraryView({ user }: { user: User }) {
   return <div className="library-app">
     {sidebar && <button className="library-sidebar-scrim" aria-label="Close navigation" onClick={closeSidebar} />}
     <aside id="library-navigation" ref={navigationPanel} className={`library-sidebar ${sidebar ? 'is-open' : ''}`}>
-      <Link href="/app" className="library-brand" aria-label="Brady Maps home"><span className="library-brand-mark"><Network size={23} strokeWidth={1.6}/></span><span>kyawko<span className="library-brand-slash"> / </span><span className="library-brand-light">maps</span></span></Link>
+      <Link href="/app" className="library-brand" aria-label="Brady Maps home"><span className="library-brand-mark"><Network size={23} strokeWidth={1.6}/></span><span>brady<span className="library-brand-slash"> / </span><span className="library-brand-light">maps</span></span></Link>
       <div className="library-workspace"><div className="library-avatar">{user.name.slice(0,1).toUpperCase()}</div><div><strong>{user.name}</strong><span>{user.email}</span></div></div>
       <div className="library-user-actions"><Link className="library-nav-item" href="/settings"><Pencil size={15}/><span>Settings</span></Link></div>
       <p className="library-nav-label">LIBRARY</p>

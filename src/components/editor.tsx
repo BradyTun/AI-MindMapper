@@ -19,7 +19,7 @@ import './editor.css';
 const nodeTypes = { mind: MindNode };
 
 function Logo() {
-  return <span className="editor-logo"><span className="logo-symbol"><GitBranch size={21} strokeWidth={1.7} /></span><span>kyawko<span className="logo-slash"> / </span><span className="logo-light">maps</span></span></span>;
+  return <span className="editor-logo"><span className="logo-symbol"><GitBranch size={21} strokeWidth={1.7} /></span><span>brady<span className="logo-slash"> / </span><span className="logo-light">maps</span></span></span>;
 }
 function Tool({ label, children, onClick, disabled, active }: { label: string; children: ReactNode; onClick: () => void; disabled?: boolean; active?: boolean }) {
   return <button type="button" className={`icon-button ${active ? 'active' : ''}`} title={label} aria-label={label} onClick={onClick} disabled={disabled}>{children}</button>;

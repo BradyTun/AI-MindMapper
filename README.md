@@ -1,8 +1,8 @@
-# Kyawko Maps
+# Brady Maps
 
 A minimal mind-mapping workspace with a high-contrast dark indigo theme, colorful branches, folders, automatic layout, and database-backed autosave. Built with Next.js, React Flow, TypeScript, Tailwind CSS, Zustand, and PostgreSQL.
 
-Live app: [kyawko-maps.vercel.app](https://kyawko-maps.vercel.app).
+Live app: [brady-maps.vercel.app](https://brady-maps.vercel.app).
 
 ## Run locally
 
@@ -22,7 +22,7 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 
 Keep actual credentials in `.env.local` and hosting environment variables. Database queries run on the server; the connection string is never needed by the browser. A missing database configuration shows a setup error.
 
-For an existing local test database on port `55439`, use `postgresql://USER:PASSWORD@127.0.0.1:55439/kyawko_maps` with its local credentials in `.env.local`. This is an optional local setup; production uses your Neon connection string.
+For an existing local test database on port `55439`, use `postgresql://USER:PASSWORD@127.0.0.1:55439/brady_maps` with its local credentials in `.env.local`. This is an optional local setup; production uses your Neon connection string.
 
 ## Use the workspace
 
@@ -79,6 +79,6 @@ Playwright saves failure traces/screenshots and visual review images under `arti
 1. Create a Neon database and add its pooled connection string as `DATABASE_URL` in the Vercel project's environment variables.
 2. Run `npm run db:migrate` against that database before first use. Migrations are a separate operation from the application build.
 3. Import the repository as a Next.js project and deploy using the default build command, `npm run build`.
-4. Assign `kyawko-maps.vercel.app` if the hostname is available; otherwise use the hostname Vercel assigns.
+4. Assign `brady-maps.vercel.app` if the hostname is available; otherwise use the hostname Vercel assigns.
 
 This version has **no authentication or per-user isolation**. Anyone who can reach the deployment can view and edit its shared workspace. It has no real-time collaboration, sharing permissions, AI features, image uploads, or nested folders.

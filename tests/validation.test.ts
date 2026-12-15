@@ -4,7 +4,7 @@ import { welcomeDocument } from '../src/lib/tree';
 
 describe('document and import validation', () => {
   it('accepts the current export format', () => {
-    expect(exportSchema.safeParse({ format: 'kyawko-maps', version: 1, title: 'Project', document: welcomeDocument() }).success).toBe(true);
+    expect(exportSchema.safeParse({ format: 'brady-maps', version: 1, title: 'Project', document: welcomeDocument() }).success).toBe(true);
   });
 
   it('keeps older version-one documents valid without dimensions or a layout', () => {
@@ -19,7 +19,7 @@ describe('document and import validation', () => {
     document.nodes[0].height = 56;
     document.nodes[1].width = 640;
     document.nodes[1].height = 600;
-    const input = { format: 'kyawko-maps', version: 1, title: 'Resized map', document };
+    const input = { format: 'brady-maps', version: 1, title: 'Resized map', document };
     expect(exportSchema.parse(JSON.parse(JSON.stringify(input)))).toEqual(input);
   });
 

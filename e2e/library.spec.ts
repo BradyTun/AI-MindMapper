@@ -87,7 +87,7 @@ test('JSON export imports with fresh IDs and invalid imports stay in the library
     await page.locator('input[type=file]').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{broken') });
     await expect(page.getByRole('status')).toContainText('This file contains invalid JSON.');
     await page.locator('input[type=file]').setInputFiles({ name: 'unsupported.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'other', version: 9 })) });
-    await expect(page.getByRole('status')).toContainText('This is not a valid Kyawko Maps export.');
+    await expect(page.getByRole('status')).toContainText('This is not a valid Brady Maps export.');
     const created = page.waitForResponse(r => r.url().endsWith('/api/maps') && r.request().method() === 'POST');
     await page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
     const imported: MindMap = await (await created).json();
